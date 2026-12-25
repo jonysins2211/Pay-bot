@@ -5,7 +5,7 @@ from datetime import datetime, timezone
 from pyrogram import Client, filters
 from pyrogram.types import Message
 
-from info import BOTS, ADMIN_GROUP, OWNER_USERNAME
+from info import BOTS, bot_label, bot_username_text, ADMIN_GROUP, OWNER_USERNAME
 from keyboards import home_kb, admin_kb
 from utils import (
     user_state, pending_pays, nudge_tasks, approval_nudge_timer,
@@ -77,7 +77,7 @@ async def screenshot_handler(client: Client, message: Message):
         f"<b>👤 User:</b> <a href=\"tg://user?id={user.id}\">{esc(user.first_name)}</a>\n"
         f"<b>🔗 Username:</b> {esc(uname)}\n"
         f"<b>🆔 User ID:</b> <code>{user.id}</code>\n"
-        f"<b>🤖 Bot:</b> {esc(bot['name'])} (<code>{esc(bot['username'])}</code>)\n"
+        f"<b>🤖 {bot_label(bot)}:</b> {esc(bot['name'])} ({esc(bot_username_text(bot))})\n"
         f"<b>📅 Plan:</b> {esc(plan['label'])}\n"
         f"<b>💰 Amount:</b> ₹{payment.get('amount', plan['price'])}\n"
         f"<code>{datetime.now().strftime('%d %b %Y %H:%M:%S')}</code>\n"
@@ -124,7 +124,7 @@ async def screenshot_handler(client: Client, message: Message):
         f"<b>👤 User:</b> <a href=\"tg://user?id={user.id}\">{esc(user.first_name)}</a>\n"
         f"<b>🔗 Username:</b> {esc(uname)}\n"
         f"<b>🆔 User ID:</b> <code>{user.id}</code>\n"
-        f"<b>🤖 Bot:</b> {esc(bot['name'])} (<code>{esc(bot['username'])}</code>)\n"
+        f"<b>🤖 {bot_label(bot)}:</b> {esc(bot['name'])} ({esc(bot_username_text(bot))})\n"
         f"<b>📅 Plan:</b> {esc(plan['label'])}\n"
         f"<b>💰 Amount:</b> ₹{plan['price']}\n"
         f"<code>{datetime.now().strftime('%d %b %Y %H:%M:%S')}</code>\n"

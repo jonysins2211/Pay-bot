@@ -40,6 +40,7 @@ BOTS = {
     "cinephiles_mawa": {
         "name": "🎬 Cinephiles + MawaMovies",
         "username": "@CinephilesRobot",
+        "usernames": ["@CinephilesRobot", "@Mawamoviesbot"],
         "description": (
             "<b>🎬 Cinephiles + MawaMovies Bot — COMBO VIP</b>\n\n"
             "<b>🍿🔥 GET THE BEST OF BOTH WORLDS!</b>\n\n"
@@ -61,6 +62,7 @@ BOTS = {
     "ml_files": {
         "name": "🎞️ ML_Files 3.0 (DVD + HD)",
         "username": "@ML_FILES_ROBOT",
+        "usernames": ["@ML_FILES_ROBOT"],
         "description": (
             "<b>🎞️ ML_Files 3.0 — DVD + HD VIP SUBSCRIPTION</b>\n\n"
             "<b>📀 CRYSTAL CLEAR QUALITY. EVERY TIME.</b>\n\n"
@@ -82,6 +84,7 @@ BOTS = {
     "file2link_v1": {
         "name": "🔗 File to Link Bot",
         "username": "@Mlfiletolinkbot",
+        "usernames": ["@Mlfiletolinkbot"],
         "description": (
             "<b>🔗 File to Link Bot — VIP SUBSCRIPTION</b>\n\n"
             "<b>⚡ UPLOAD ANY FILE. GET A DIRECT LINK INSTANTLY!</b>\n\n"
@@ -103,6 +106,7 @@ BOTS = {
     "file2link_v2": {
         "name": "🔗 File 2 Link Bot 2.0",
         "username": "@ML_File2Link_Bot",
+        "usernames": ["@ML_File2Link_Bot"],
         "description": (
             "<b>🔗 File 2 Link Bot 2.0 — VIP SUBSCRIPTION</b>\n\n"
             "<b>🚀 THE UPGRADED LINK GENERATOR IS HERE!</b>\n\n"
@@ -123,7 +127,8 @@ BOTS = {
     },
     "all_bots": {
         "name": "👑 All Bots Premium (Combo)",
-        "username": "AllBotsCombo",
+        "username": "@CinephilesRobot",
+        "usernames": ["@CinephilesRobot", "@Mawamoviesbot", "@ML_FILES_ROBOT", "@Mlfiletolinkbot", "@ML_File2Link_Bot"],
         "description": (
             "<b>👑 ALL BOTS PREMIUM — ULTIMATE COMBO PLAN</b>\n\n"
             "<b>🌟 GET ACCESS TO EVERY SINGLE BOT IN ONE PLAN!</b>\n\n"
@@ -145,3 +150,21 @@ BOTS = {
         },
     },
 }
+
+
+def bot_usernames(bot) -> list:
+    """All bot usernames a plan covers (combo = every bot in it)."""
+    names = (bot or {}).get("usernames") or []
+    if not names and (bot or {}).get("username"):
+        names = [bot["username"]]
+    return list(names)
+
+
+def bot_username_text(bot) -> str:
+    """'@A' for single plans, '@A + @B' for combo plans."""
+    return " + ".join(bot_usernames(bot))
+
+
+def bot_label(bot) -> str:
+    """'Bot' for single plans, 'Bots' for combo plans."""
+    return "Bots" if len(bot_usernames(bot)) > 1 else "Bot"

@@ -1,5 +1,5 @@
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from info import BOTS, OWNER_USERNAME, UPDATES_CHANNEL, SUPPORT_GROUP
+from info import BOTS, bot_username_text, OWNER_USERNAME, UPDATES_CHANNEL, SUPPORT_GROUP
 from database.db import promo_enabled_cached
 
 # Extra days granted by the "APPROVE +5 DAYS" button (loyal-user bonus).
@@ -137,7 +137,7 @@ def myplan_kb(subs: list) -> InlineKeyboardMarkup:
         if not bot or not plan:
             continue
         rows.append([InlineKeyboardButton(
-            f"🔄 Renew {bot.get('username', bot_key)} — {plan.get('label', '')}",
+            f"🔄 Renew {bot_username_text(bot)} — {plan.get('label', '')}",
             callback_data=f"plan:{bot_key}:{plan_key}"
         )])
     rows.append([InlineKeyboardButton("🏠 HOME", callback_data="home")])

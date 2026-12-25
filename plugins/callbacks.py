@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from pyrogram import Client, filters
 from pyrogram.types import CallbackQuery
 
-from info import BOTS, ADMIN_IDS, LOGS_CHANNEL, SUPPORT_GROUP, OWNER_USERNAME, UPDATES_CHANNEL, QR_EXPIRY_SECONDS
+from info import BOTS, bot_label, bot_username_text, ADMIN_IDS, LOGS_CHANNEL, SUPPORT_GROUP, OWNER_USERNAME, UPDATES_CHANNEL, QR_EXPIRY_SECONDS
 from keyboards import (
     main_menu_kb, plan_kb, home_kb, expired_kb,
     help_kb, admin_kb, pay_kb, telegram_url, BONUS_DAYS
@@ -81,7 +81,7 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
             uid,
             f"<b>🎉 PREMIUM ACTIVATED!</b>\n\n"
             f"<blockquote><b>✅ Payment approved by admin.\n"
-            f"🤖 Bot: {esc(bot['username'])}\n"
+            f"🤖 {bot_label(bot)}: {esc(bot_username_text(bot))}\n"
             f"📅 Plan: {esc(plan['label'])}{bonus_line}\n"
             f"📆 Valid Until: {esc(expiry_str)}</b></blockquote>\n\n"
             f"<b>Enjoy all premium features! 🚀</b>\n"
@@ -96,7 +96,7 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
             uid,
             f"<b>🧾 PAYMENT RECEIPT</b>\n\n"
             f"<blockquote><b>🧾 Receipt ID: <code>{esc(pid)}</code>\n"
-            f"🤖 Bot: {esc(bot['username'])}\n"
+            f"🤖 {bot_label(bot)}: {esc(bot_username_text(bot))}\n"
             f"📅 Plan: {esc(plan['label'])}{bonus_line}\n"
             f"💰 Amount Paid: ₹{amount}\n"
             f"📆 Paid On: {datetime.now().strftime('%d %b %Y')}\n"
@@ -127,7 +127,7 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
         f"<b>👤 User:</b> <a href=\"tg://user?id={uid}\">{esc(payment['first_name'])}</a>\n"
         f"<b>🔗 Username:</b> {esc(uname)}\n"
         f"<b>🆔 User ID:</b> <code>{uid}</code>\n"
-        f"<b>🤖 Bot:</b> {esc(bot['name'])} (<code>{esc(bot['username'])}</code>)\n"
+        f"<b>🤖 {bot_label(bot)}:</b> {esc(bot['name'])} ({esc(bot_username_text(bot))})\n"
         f"<b>📅 Plan:</b> {esc(plan['label'])}{bonus_line}\n"
         f"<b>💰 Amount:</b> ₹{amount}\n"
         f"<b>📆 Valid Until:</b> {esc(expiry_str)}\n"
@@ -237,7 +237,7 @@ async def callbacks(client: Client, query: CallbackQuery):
         user_state[user.id]["pending_id"] = new_pid
 
         new_link = payment_link(new_pid)
-        caption = payment_caption(amount, label, new_link)
+        caption = payment_caption(amount, label, new_link, bot=bot)
         try:
             if query.message.photo:
                 await query.message.edit_caption(
@@ -257,7 +257,7 @@ async def callbacks(client: Client, query: CallbackQuery):
             f"<b>🔄 PAYMENT LINK RESENT</b>\n\n"
             f"<b>👤 User:</b> <a href=\"tg://user?id={user.id}\">{esc(user.first_name)}</a>\n"
             f"<b>🆔 User ID:</b> <code>{user.id}</code>\n"
-            f"<b>🤖 Bot:</b> {esc(bot['name'])} (<code>{esc(bot['username'])}</code>)\n"
+            f"<b>🤖 {bot_label(bot)}:</b> {esc(bot['name'])} ({esc(bot_username_text(bot))})\n"
             f"<b>📅 Plan:</b> {esc(label)} | ₹{amount}\n"
             f"<code>{datetime.now().strftime('%d %b %Y %H:%M:%S')}</code>"
         )
@@ -445,7 +445,7 @@ async def callbacks(client: Client, query: CallbackQuery):
             f"<b>👤 User:</b> <a href=\"tg://user?id={uid}\">{esc(payment['first_name'])}</a>\n"
             f"<b>🔗 Username:</b> {esc(uname)}\n"
             f"<b>🆔 User ID:</b> <code>{uid}</code>\n"
-            f"<b>🤖 Bot:</b> {esc(bot['name'])} (<code>{esc(bot['username'])}</code>)\n"
+            f"<b>🤖 {bot_label(bot)}:</b> {esc(bot['name'])} ({esc(bot_username_text(bot))})\n"
             f"<b>📅 Plan:</b> {esc(plan['label'])}\n"
             f"<b>💰 Amount:</b> ₹{amount}\n"
             f"<b>👮 Rejected by:</b> @{esc(user.username or user.first_name)}\n"

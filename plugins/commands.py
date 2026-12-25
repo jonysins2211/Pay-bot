@@ -4,7 +4,7 @@ from pyrogram import Client, filters
 from pyrogram.enums import ParseMode
 from pyrogram.types import Message
 
-from info import BOTS, ADMIN_IDS, ADMIN_GROUP, OWNER_USERNAME
+from info import BOTS, bot_label, bot_username_text, ADMIN_IDS, ADMIN_GROUP, OWNER_USERNAME
 from keyboards import home_kb, myplan_kb
 from utils import (
     user_state, pending_pays, reply_if_banned, ban_message, esc,
@@ -242,7 +242,7 @@ async def createlink_cmd(client: Client, message: Message):
     await message.reply_text(
         f"<b>✅ PAYMENT LINK SENT</b>\n\n"
         f"<blockquote><b>👤 User ID: <code>{target_id}</code>\n"
-        f"🤖 Bot: {esc(bot['name'])}\n"
+        f"🤖 {bot_label(bot)}: {esc(bot['name'])} ({esc(bot_username_text(bot))})\n"
         f"📅 Plan: {esc(plan['label'])}\n"
         f"💰 Amount: ₹{price}\n"
         f"🔗 Link: <a href=\"{link}\">{link}</a></b></blockquote>\n\n"
@@ -413,7 +413,7 @@ async def pending_cmd(client: Client, message: Message):
         plan = bot.get("plans", {}).get(p["plan_key"], {})
         lines.append(
             f"<blockquote><b>• {esc(p['username'])} (ID: <code>{esc(p['user_id'])}</code>)\n"
-            f"  Bot: {esc(bot.get('name', '?'))} | {esc(plan.get('label', '?'))} | ₹{esc(p['amount'])}</b></blockquote>\n"
+            f"  {bot_label(bot)}: {esc(bot_username_text(bot))} | {esc(plan.get('label', '?'))} | ₹{esc(p['amount'])}</b></blockquote>\n"
         )
     await message.reply_text("\n".join(lines))
 

@@ -120,7 +120,8 @@ def make_qr(amount: int, note: str) -> BytesIO:
 
 def payment_caption(amount: int, label: str, link: str,
                     promo_code: str | None = None,
-                    original_amount: int | None = None) -> str:
+                    original_amount: int | None = None,
+                    bot: dict | None = None) -> str:
     """Caption for the payment message (used by plan select and resend).
 
     Short lines with a blank line between sections. The payment link
@@ -136,6 +137,8 @@ def payment_caption(amount: int, label: str, link: str,
         )
     else:
         details = f"💰 <b>Amount:</b> ₹{amount}\n"
+    if bot:
+        details += f"🤖 <b>{bot_label(bot)}:</b> {esc(bot_username_text(bot))}\n"
     details += (
         f"📅 <b>Premium:</b> {esc(label)}\n"
         f"⏳ <b>Valid for:</b> 5 minutes"
@@ -235,7 +238,7 @@ async def approval_nudge_timer(client, pid: str):
             f"<blockquote><b>👤 User:</b> <a href=\"tg://user?id={payment['user_id']}\">{esc(payment.get('first_name', 'User'))}</a>\n"
             f"<b>🔗 Username:</b> {esc(uname)}\n"
             f"<b>🆔 User ID:</b> <code>{payment['user_id']}</code>\n"
-            f"<b>🤖 Bot:</b> {esc(bot.get('name', '?'))}\n"
+            f"<b>🤖 {bot_label(bot)}:</b> {esc(bot.get('name', '?'))} ({esc(bot_username_text(bot))})\n"
             f"<b>📅 Plan:</b> {esc(plan.get('label', '?'))}\n"
             f"<b>💰 Amount:</b> ₹{esc(payment.get('amount', plan.get('price', '?')))}</b></blockquote>\n\n"
             f"<b>👇 Approve or reject below.</b>",
@@ -265,7 +268,7 @@ async def qr_expiry_timer(client, user_id: int, pid: str,
             await client.send_message(
                 chat_id,
                 f"<b>⏰ PAYMENT REMINDER</b>\n\n"
-                f"<blockquote><b>🤖 Bot: {esc(bot.get('name', '?'))}\n"
+                f"<blockquote><b>🤖 {bot_label(bot)}: {esc(bot_username_text(bot))}\n"
                 f"📅 Plan: {esc(plan.get('label', '?'))} — ₹{esc(plan.get('price', '?'))}\n"
                 f"⏳ Your payment link expires in 2 minutes!</b></blockquote>\n\n"
                 f"<b>📸 Paid already? Send the screenshot now.</b>\n"
@@ -317,7 +320,7 @@ async def qr_expiry_timer(client, user_id: int, pid: str,
     await log(client,
         f"<b>⏰ QR EXPIRED</b>\n\n"
         f"<b>🆔 User ID:</b> <code>{user_id}</code>\n"
-        f"<b>🤖 Bot:</b> {esc(bot.get('name', '?'))}\n"
+        f"<b>🤖 {bot_label(bot)}:</b> {esc(bot.get('name', '?'))} ({esc(bot_username_text(bot))})\n"
         f"<b>📅 Plan:</b> {esc(plan.get('label', '?'))} | ₹{esc(plan.get('price', '?'))}\n"
         f"<code>{datetime.now().strftime('%d %b %Y %H:%M:%S')}</code>"
     )
@@ -369,7 +372,7 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
 
     await is_promo_enabled()  # refresh cache so promo button is correct
     link = payment_link(pid)
-    caption = payment_caption(amount, label, link)
+    caption = payment_caption(amount, label, link, bot=bot)
     note = f"Premium {bot['username']} {label}"
     try:
         try:
@@ -409,7 +412,7 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
         f"<b>👤 User:</b> <a href=\"tg://user?id={user_id}\">{esc(first_name)}</a>\n"
         f"<b>🔗 Username:</b> {esc(uname)}\n"
         f"<b>🆔 User ID:</b> <code>{user_id}</code>\n"
-        f"<b>🤖 Bot:</b> {esc(bot['name'])} (<code>{esc(bot['username'])}</code>)\n"
+        f"<b>🤖 {bot_label(bot)}:</b> {esc(bot['name'])} ({esc(bot_username_text(bot))})\n"
         f"<b>📅 Plan:</b> {esc(label)}\n"
         f"<b>💰 Amount:</b> ₹{amount}\n"
         f"<code>{datetime.now().strftime('%d %b %Y %H:%M:%S')}</code>\n"
@@ -486,7 +489,7 @@ async def apply_promo_code(client, user_id: int, code_str: str):
     link = payment_link(pid)
     caption = payment_caption(
         new_amount, plan.get("label", ""), link,
-        promo_code=code, original_amount=original,
+        promo_code=code, original_amount=original, bot=bot,
     )
     chat_id = state.get("chat_id", user_id)
     qr_message_id = state.get("qr_message_id")
@@ -551,7 +554,7 @@ async def subscription_expiry_checker(client):
                     continue
                 bot_key   = sub.get("bot_key", "")
                 plan_key  = sub.get("plan_key", "")
-                bot_uname = BOTS.get(bot_key, {}).get("username", "")
+                bot_uname = bot_username_text(BOTS.get(bot_key, {}))
                 days_left = (expiry_date - now).days
                 sent = sub.get("reminders_sent", []) or []
 
@@ -560,7 +563,7 @@ async def subscription_expiry_checker(client):
                         await client.send_message(
                             user_id,
                             f"<b>⏰ SUBSCRIPTION EXPIRING IN 3 DAYS!</b>\n\n"
-                            f"<blockquote><b>🤖 Bot: {esc(bot_uname)}\n"
+                            f"<blockquote><b>🤖 {bot_label(BOTS.get(bot_key, {}))}: {esc(bot_uname)}\n"
                             f"📆 Expires: {esc(sub.get('expiry', expiry_str))}</b></blockquote>\n\n"
                             f"<b>🔄 Renew now to keep your premium access!</b>",
                             reply_markup=renew_plan_kb(bot_key, plan_key),
@@ -576,7 +579,7 @@ async def subscription_expiry_checker(client):
                         await client.send_message(
                             user_id,
                             f"<b>⚠️ SUBSCRIPTION EXPIRING TOMORROW!</b>\n\n"
-                            f"<blockquote><b>🤖 Bot: {esc(bot_uname)}\n"
+                            f"<blockquote><b>🤖 {bot_label(BOTS.get(bot_key, {}))}: {esc(bot_uname)}\n"
                             f"📆 Expires: {esc(sub.get('expiry', expiry_str))}</b></blockquote>\n\n"
                             f"<b>🔄 Renew now to avoid losing access!</b>",
                             reply_markup=renew_plan_kb(bot_key, plan_key),
@@ -592,7 +595,7 @@ async def subscription_expiry_checker(client):
                         await client.send_message(
                             user_id,
                             f"<b>❌ SUBSCRIPTION EXPIRED!</b>\n\n"
-                            f"<blockquote><b>🤖 Bot: {esc(bot_uname)}\n"
+                            f"<blockquote><b>🤖 {bot_label(BOTS.get(bot_key, {}))}: {esc(bot_uname)}\n"
                             f"📆 Expired: {esc(sub.get('expiry', expiry_str))}</b></blockquote>\n\n"
                             f"<b>🔄 Tap below to renew!</b>",
                             reply_markup=renew_plan_kb(bot_key, plan_key),

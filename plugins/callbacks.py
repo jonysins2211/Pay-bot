@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from pyrogram import Client, filters
 from pyrogram.types import CallbackQuery
 
-from info import BOTS, bot_label, bot_username_text, ADMIN_IDS, LOGS_CHANNEL, SUPPORT_GROUP, OWNER_USERNAME, UPDATES_CHANNEL, QR_EXPIRY_SECONDS
+from info import BOTS, bot_label, bot_username_text, ADMIN_IDS, LOGS_CHANNEL, SUPPORT_GROUP, OWNER_USERNAME, UPDATES_CHANNEL, QR_EXPIRY_SECONDS, ML_FILES_CHANNELS, ML_CHANNEL_LINK_EXPIRY_HOURS, ML_FILES_BOT_KEYS
 from keyboards import (
     main_menu_kb, plan_kb, home_kb, expired_kb,
     help_kb, admin_kb, pay_kb, telegram_url, BONUS_DAYS
@@ -22,6 +22,55 @@ from database.db import (
 )
 
 logger = logging.getLogger(__name__)
+
+
+def ml_channel_links_text(links) -> str:
+    """Joe's exact format for the ML Files channel-links message.
+
+    links: list of (number, channel_name, invite_link) tuples.
+    """
+    return "\n\n".join(
+        f"{number}. {esc(name)}\n{esc(link)}"
+        for number, name, link in links
+    )
+
+
+async def send_ml_channel_links(client, uid: int) -> bool:
+    """Send the 3 ML Files channel invite links to a premium user.
+
+    Each link is created fresh for this user only: member_limit=1
+    (one join) and expire_date = now + 12 hours, so it expires
+    after 12 hours whether the user joins or not. A channel where
+    the bot is not an admin is logged and skipped; this never
+    raises, so it cannot block the activation/receipt messages.
+    Returns True if at least one link was sent.
+    """
+    expire_date = datetime.now() + timedelta(
+        hours=ML_CHANNEL_LINK_EXPIRY_HOURS)
+    links = []
+    for number, (name, chat_id) in enumerate(ML_FILES_CHANNELS, start=1):
+        try:
+            invite = await client.create_chat_invite_link(
+                chat_id,
+                expire_date=expire_date,
+                member_limit=1,
+            )
+            links.append((number, name, invite.invite_link))
+        except Exception as e:
+            logger.error(
+                f"ML channel invite link failed for {name} "
+                f"({chat_id}), user {uid}: {e} "
+                f"(bot admin + invite permission unda check cheyyi)"
+            )
+    if not links:
+        logger.error(f"No ML channel invite links created for user {uid}")
+        return False
+    try:
+        await client.send_message(uid, ml_channel_links_text(links))
+        return True
+    except Exception as e:
+        logger.error(f"ML channel links to user {uid}: {e}")
+        return False
 
 
 async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
@@ -76,6 +125,10 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
         "receipt_id": pid,
     })
 
+    # ML Files plans get the 3 channel invite links after the
+    # receipt instead of the Join bot/group link.
+    join_line = ("" if bot_key in ML_FILES_BOT_KEYS
+                 else f"\n<b>Join: {esc(SUPPORT_GROUP)}</b>")
     try:
         await client.send_message(
             uid,
@@ -84,8 +137,7 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
             f"🤖 {bot_label(bot)}: {esc(bot_username_text(bot))}\n"
             f"📅 Plan: {esc(plan['label'])}{bonus_line}\n"
             f"📆 Valid Until: {esc(expiry_str)}</b></blockquote>\n\n"
-            f"<b>Enjoy all premium features! 🚀</b>\n"
-            f"<b>Join: {esc(SUPPORT_GROUP)}</b>",
+            f"<b>Enjoy all premium features! 🚀</b>{join_line}",
         )
     except Exception as e:
         logger.error(f"Notify user {uid}: {e}")
@@ -106,6 +158,13 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
         )
     except Exception as e:
         logger.error(f"Receipt to user {uid}: {e}")
+
+    # ML Files: after the receipt, send the 3 single-use channel
+    # invite links (12-hour expiry). Failure here (e.g. bot not
+    # admin in a channel) is logged inside and never blocks the
+    # approval flow.
+    if bot_key in ML_FILES_BOT_KEYS:
+        await send_ml_channel_links(client, uid)
 
     await query.answer("✅ Approved!" + (f" (+{bonus_days} days bonus)" if bonus_days else ""))
     try:

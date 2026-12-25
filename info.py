@@ -17,6 +17,24 @@ OWNER_USERNAME  = environ.get("OWNER_USERNAME", "@Mladminbot")
 SUPPORT_GROUP   = environ.get("SUPPORT_GROUP", "@ML_FILES")
 UPDATES_CHANNEL = environ.get("UPDATES_CHANNEL", "@Movie_loverzz")
 
+# ── ML Files premium channels ─────────────────────────────────
+# After an ML Files receipt the bot sends one invite link per
+# channel below. Each link is single-use (member_limit=1) and
+# expires after ML_CHANNEL_LINK_EXPIRY_HOURS whether the user
+# joins or not. The bot must be an admin (invite permission) in
+# all three channels. IDs can be overridden from hosting config.
+ML_FILES_CHANNELS = [
+    ("OTT Møvies & Web sëries",
+     int(environ.get("ML_CHANNEL_OTT_ID", "-1002549330105"))),
+    ("Telugu Dubbed Movies",
+     int(environ.get("ML_CHANNEL_TELUGU_DUBBED_ID", "-1001956943433"))),
+    ("Häll Prints channel",
+     int(environ.get("ML_CHANNEL_HALL_PRINTS_ID", "-1002526251252"))),
+]
+ML_CHANNEL_LINK_EXPIRY_HOURS = 12
+# Plans that include ML Files access get the channel links.
+ML_FILES_BOT_KEYS = ("ml_files", "all_bots")
+
 # ── UPI Payment ───────────────────────────────────────────────
 UPI_ID   = environ.get("UPI_ID", "movieloverz11220@okaxis")
 UPI_NAME = environ.get("UPI_NAME", "Sree")

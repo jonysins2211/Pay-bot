@@ -29,10 +29,12 @@ def ml_channel_links_text(links) -> str:
 
     links: list of (number, channel_name, invite_link) tuples.
     """
-    return "\n\n".join(
+    header = "<b>You Must Join these 3 Channels to access premium content</b>"
+    body = "\n\n".join(
         f"{number}. {esc(name)}\n{esc(link)}"
         for number, name, link in links
     )
+    return f"{header}\n\n{body}"
 
 
 async def send_ml_channel_links(client, uid: int) -> bool:
@@ -42,7 +44,7 @@ async def send_ml_channel_links(client, uid: int) -> bool:
     (one join) and expire_date = now + 12 hours, so it expires
     after 12 hours whether the user joins or not. A channel where
     the bot is not an admin is logged and skipped; this never
-    raises, so it cannot block the activation/receipt messages.
+    raises, so it cannot block the activation message.
     Returns True if at least one link was sent.
     """
     expire_date = datetime.now() + timedelta(
@@ -77,8 +79,8 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
     """Approve a pending payment (shared by APPROVE and APPROVE +BONUS).
 
     Adds the subscription (plan days + bonus_days), records the history
-    entry (with receipt_id), sends the user the activation + receipt
-    messages, and clears the pending payment. Returns False if the
+    entry (with receipt_id), sends the user the activation
+    message, and clears the pending payment. Returns False if the
     payment was already processed or the user is not an admin.
     """
     user = query.from_user
@@ -126,7 +128,7 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
     })
 
     # ML Files plans get the 3 channel invite links after the
-    # receipt instead of the Join bot/group link.
+    # activation message instead of the Join bot/group link.
     join_line = ("" if bot_key in ML_FILES_BOT_KEYS
                  else f"\n<b>Join: {esc(SUPPORT_GROUP)}</b>")
     try:
@@ -142,24 +144,7 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
     except Exception as e:
         logger.error(f"Notify user {uid}: {e}")
 
-    # Payment receipt — a keepable record of the purchase.
-    try:
-        await client.send_message(
-            uid,
-            f"<b>🧾 PAYMENT RECEIPT</b>\n\n"
-            f"<blockquote><b>🧾 Receipt ID: <code>{esc(pid)}</code>\n"
-            f"🤖 {bot_label(bot)}: {esc(bot_username_text(bot))}\n"
-            f"📅 Plan: {esc(plan['label'])}{bonus_line}\n"
-            f"💰 Amount Paid: ₹{amount}\n"
-            f"📆 Paid On: {datetime.now().strftime('%d %b %Y')}\n"
-            f"📆 Valid Until: {esc(expiry_str)}\n"
-            f"✅ Status: Approved</b></blockquote>\n\n"
-            f"<b>Keep this receipt for your records.</b>",
-        )
-    except Exception as e:
-        logger.error(f"Receipt to user {uid}: {e}")
-
-    # ML Files: after the receipt, send the 3 single-use channel
+    # ML Files: after activation, send the 3 single-use channel
     # invite links (12-hour expiry). Failure here (e.g. bot not
     # admin in a channel) is logged inside and never blocks the
     # approval flow.

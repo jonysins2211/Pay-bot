@@ -117,7 +117,8 @@ async def screenshot_handler(client: Client, message: Message):
         "<b>✅ SCREENSHOT RECEIVED!</b>\n\n"
         "<blockquote><b>⏳ Your payment is under review.\n"
         "You'll be notified once approved.</b></blockquote>\n\n"
-        "<b>⚡ Approvals usually take just a few minutes!</b>",
+        "<b>⚡ Approvals usually take just a few minutes!</b>\n\n"
+        "<b>👉 If your premium is still not activated, message admin @Mladminbot</b>",
     )
     # Track this message so approve ayyaka automatic ga delete
     # cheyyochu (premium activated message matrame untundi).

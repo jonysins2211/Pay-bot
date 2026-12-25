@@ -75,6 +75,24 @@ async def send_ml_channel_links(client, uid: int) -> bool:
         return False
 
 
+async def delete_screenshot_received(client, payment, uid: int) -> bool:
+    """Delete the user's SCREENSHOT RECEIVED message after approval.
+
+    Message id screenshot handler track chestundi (memory + DB).
+    Delete fail aithe ignore, approval flow block avvakoodadhu.
+    """
+    msg_id = payment.get("screenshot_msg_id")
+    if not msg_id:
+        return False
+    chat_id = payment.get("screenshot_chat_id") or uid
+    try:
+        await client.delete_messages(chat_id, msg_id)
+        return True
+    except Exception as e:
+        logger.warning(f"Delete screenshot received msg {msg_id}: {e}")
+        return False
+
+
 async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
     """Approve a pending payment (shared by APPROVE and APPROVE +BONUS).
 
@@ -150,6 +168,10 @@ async def _approve_payment(client, query, pid: str, bonus_days: int) -> bool:
     # approval flow.
     if bot_key in ML_FILES_BOT_KEYS:
         await send_ml_channel_links(client, uid)
+
+    # Premium activated ayyaka SCREENSHOT RECEIVED message
+    # automatic ga delete, activated message matrame untundi.
+    await delete_screenshot_received(client, payment, uid)
 
     await query.answer("✅ Approved!" + (f" (+{bonus_days} days bonus)" if bonus_days else ""))
     try:

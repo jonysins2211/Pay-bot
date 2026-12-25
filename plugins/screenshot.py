@@ -7,6 +7,7 @@ from pyrogram.types import Message
 
 from info import BOTS, bot_label, bot_username_text, ADMIN_GROUP, OWNER_USERNAME
 from keyboards import home_kb, admin_kb
+from database.db import add_pending
 from utils import (
     user_state, pending_pays, nudge_tasks, approval_nudge_timer,
     cancel_expiry_by_pid, log, reply_if_banned, esc, apply_promo_code,
@@ -112,12 +113,23 @@ async def screenshot_handler(client: Client, message: Message):
     nudge_tasks[pid] = asyncio.create_task(approval_nudge_timer(client, pid))
 
     user_state.pop(user.id, None)
-    await message.reply_text(
+    received_msg = await message.reply_text(
         "<b>✅ SCREENSHOT RECEIVED!</b>\n\n"
         "<blockquote><b>⏳ Your payment is under review.\n"
         "You'll be notified once approved.</b></blockquote>\n\n"
         "<b>⚡ Approvals usually take just a few minutes!</b>",
     )
+    # Track this message so approve ayyaka automatic ga delete
+    # cheyyochu (premium activated message matrame untundi).
+    try:
+        payment["screenshot_msg_id"] = received_msg.id
+        payment["screenshot_chat_id"] = message.chat.id
+        await add_pending(pid, {
+            "screenshot_msg_id": received_msg.id,
+            "screenshot_chat_id": message.chat.id,
+        })
+    except Exception as e:
+        logger.warning(f"Track screenshot msg {pid}: {e}")
 
     await log(client,
         f"<b>📸 SCREENSHOT RECEIVED</b>\n\n"

@@ -123,29 +123,31 @@ def payment_caption(amount: int, label: str, link: str,
                     original_amount: int | None = None) -> str:
     """Caption for the payment message (used by plan select and resend).
 
+    Short lines with a blank line between sections. The payment link
+    itself is not repeated here — it is on the Pay Now button below.
     When a promo code was applied, the caption shows the discounted
     amount, the original price, and the code used.
     """
     if promo_code and original_amount is not None and original_amount > amount:
-        amount_line = (
-            f"• PAY ₹{amount} <s>₹{original_amount}</s> — PREMIUM TIME: {esc(label)}\n"
-            f"• 🎟️ PROMO {esc(promo_code)} APPLIED — YOU SAVE ₹{original_amount - amount}"
+        details = (
+            f"💰 <b>Amount:</b> ₹{amount} <s>₹{original_amount}</s>\n"
+            f"🎟️ <b>Promo {esc(promo_code)} applied</b> — you save "
+            f"₹{original_amount - amount}\n"
         )
     else:
-        amount_line = f"• PAY ₹{amount} — PREMIUM TIME: {esc(label)}"
+        details = f"💰 <b>Amount:</b> ₹{amount}\n"
+    details += (
+        f"📅 <b>Premium:</b> {esc(label)}\n"
+        f"⏳ <b>Valid for:</b> 5 minutes"
+    )
     return (
-        f"<b>🧾 PAYMENT DETAILS:</b>\n\n"
-        f"<blockquote><b>{amount_line}\n"
-        f"• PAYMENT LINK VALID FOR 5 MINUTES</b></blockquote>\n\n"
-        f"<b>📷 SCAN THE QR CODE ABOVE, OR COPY THE UPI ID:</b>\n"
-        f"<code>{esc(UPI_ID)}</code> <b>(tap to copy)</b>\n"
-        f"<b>💰 Pay exact ₹{amount} for {esc(label)} premium.</b>\n\n"
-        f"<b>💳 OR TAP “PAY NOW” BELOW TO OPEN THE PAYMENT PAGE</b>\n"
-        f"<b>🔗 Payment Link:</b> <a href=\"{link}\">{link}</a>\n"
-        f"<b>⚠️ If the payment link is declined, pay by QR scan or "
-        f"the copied UPI ID above.</b>\n\n"
-        f"<b>⚠️ AFTER PAYMENT:</b>\n"
-        f"<b>📸 SEND THE PAYMENT SCREENSHOT HERE</b>"
+        f"<b>🧾 PAYMENT DETAILS</b>\n\n"
+        f"<blockquote>{details}</blockquote>\n\n"
+        f"📷 <b>Scan the QR above, or copy the UPI ID:</b>\n\n"
+        f"<code>{esc(UPI_ID)}</code> (tap to copy)\n\n"
+        f"💳 <b>Or tap Pay Now below.</b>\n"
+        f"If the link is declined, pay by QR or UPI ID.\n\n"
+        f"📸 <b>After payment, send the screenshot here.</b>"
     )
 
 
@@ -388,8 +390,7 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
                     user_id, caption, reply_markup=pay_kb(link, pid))
         proof_msg = await client.send_message(
             user_id,
-            "<b>📸 SEND A SCREENSHOT OF THE PAYMENT FOR VERIFICATION.</b>\n\n"
-            "<b>Use /cancel to cancel the process.</b>",
+            "Use /cancel to cancel the process.",
         )
     except Exception:
         # Could not reach the user (never started the bot / blocked it) —

@@ -11,7 +11,7 @@ Collections:
 import logging
 from datetime import datetime
 from motor.motor_asyncio import AsyncIOMotorClient
-from info import MONGO_URL
+from info import MONGO_URL, PROMO_ENABLED
 
 logger = logging.getLogger(__name__)
 
@@ -24,6 +24,7 @@ history_col = _db["user_history"]
 pending_col = _db["pending_pays"]
 banned_col  = _db["banned_users"]
 promo_col   = _db["promo_codes"]
+settings_col = _db["settings"]
 
 logger.info("✅ MongoDB connected")
 
@@ -181,3 +182,42 @@ async def get_all_bans() -> dict:
         uid = doc.pop("_id")
         result[uid] = doc
     return result
+
+
+# ══════════════════════════════════════════════════════════════
+#  SETTINGS (runtime toggles, e.g. promo on/off)
+# ══════════════════════════════════════════════════════════════
+
+# In-memory cache so sync keyboard builders can hide/show the promo
+# button immediately. Starts from the PROMO_ENABLED config default;
+# the DB value (set via /promo on|off) overrides it once read/set.
+_promo_enabled_cache = PROMO_ENABLED
+
+
+def promo_enabled_cached() -> bool:
+    return _promo_enabled_cache
+
+
+async def is_promo_enabled() -> bool:
+    """Current promo on/off state: DB value, else config default."""
+    global _promo_enabled_cache
+    try:
+        doc = await settings_col.find_one({"_id": "promo_enabled"})
+    except Exception as e:
+        logger.warning(f"Promo setting read: {e}")
+        return _promo_enabled_cache
+    if doc is not None:
+        _promo_enabled_cache = bool(doc.get("value", PROMO_ENABLED))
+    return _promo_enabled_cache
+
+
+async def set_promo_enabled(enabled: bool) -> bool:
+    """Save promo on/off to DB and update cache (no restart needed)."""
+    global _promo_enabled_cache
+    await settings_col.update_one(
+        {"_id": "promo_enabled"},
+        {"$set": {"value": bool(enabled)}},
+        upsert=True,
+    )
+    _promo_enabled_cache = bool(enabled)
+    return _promo_enabled_cache

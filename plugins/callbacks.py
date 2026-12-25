@@ -4,7 +4,7 @@ from datetime import datetime, timedelta
 from pyrogram import Client, filters
 from pyrogram.types import CallbackQuery
 
-from info import BOTS, ADMIN_IDS, LOGS_CHANNEL, SUPPORT_GROUP, OWNER_USERNAME, UPDATES_CHANNEL, QR_EXPIRY_SECONDS, PROMO_ENABLED
+from info import BOTS, ADMIN_IDS, LOGS_CHANNEL, SUPPORT_GROUP, OWNER_USERNAME, UPDATES_CHANNEL, QR_EXPIRY_SECONDS
 from keyboards import (
     main_menu_kb, plan_kb, home_kb, expired_kb,
     help_kb, admin_kb, pay_kb, telegram_url, BONUS_DAYS
@@ -18,7 +18,7 @@ from utils import (
 )
 from database.db import (
     add_pending, get_pending, del_pending,
-    add_sub, get_subs, add_history
+    add_sub, get_subs, add_history, is_promo_enabled
 )
 
 logger = logging.getLogger(__name__)
@@ -268,7 +268,7 @@ async def callbacks(client: Client, query: CallbackQuery):
     # sees user_state["awaiting_promo"]). Only while still awaiting
     # the screenshot; once sent, the payment is under review.
     elif data.startswith("promo:"):
-        if not PROMO_ENABLED:
+        if not await is_promo_enabled():
             await query.answer("🎟️ Promo codes are currently disabled.", show_alert=True)
             return
         pid = data.split(":", 1)[1]

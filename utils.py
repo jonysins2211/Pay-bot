@@ -11,7 +11,7 @@ from info import *
 from database.db import (
     add_pending, get_pending, del_pending,
     add_sub, get_subs, set_subs, get_all_subs,
-    add_history, get_ban, get_promo, use_promo,
+    add_history, get_ban, get_promo, use_promo, is_promo_enabled,
 )
 
 logger = logging.getLogger(__name__)
@@ -365,6 +365,7 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
         "awaiting_screenshot": True,
     }
 
+    await is_promo_enabled()  # refresh cache so promo button is correct
     link = payment_link(pid)
     caption = payment_caption(amount, label, link)
     note = f"Premium {bot['username']} {label}"
@@ -438,7 +439,7 @@ async def apply_promo_code(client, user_id: int, code_str: str):
     amount live, so the same link now shows the discounted price + QR.
     """
     from keyboards import pay_kb
-    if not PROMO_ENABLED:
+    if not await is_promo_enabled():
         user_state.get(user_id, {}).pop("awaiting_promo", None)
         return False, "<b>🎟️ Promo codes are currently disabled.</b>"
     code = (code_str or "").strip().upper()

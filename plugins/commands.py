@@ -12,7 +12,8 @@ from utils import (
 )
 from database.db import (
     get_subs, get_history, get_all_subs, get_all_pending, get_all_history,
-    ban_user, unban_user, get_all_bans
+    ban_user, unban_user, get_all_bans,
+    is_promo_enabled, set_promo_enabled
 )
 
 logger = logging.getLogger(__name__)
@@ -496,3 +497,37 @@ async def bans_cmd(client: Client, message: Message):
     for user_id, ban in bans.items():
         lines.append(f"<blockquote><b>• <code>{user_id}</code> — {esc(ban.get('reason', 'No reason provided.'))}</b></blockquote>")
     await message.reply_text("\n".join(lines))
+
+
+@Client.on_message(filters.command("promo") & filters.private)
+async def promo_toggle_cmd(client: Client, message: Message):
+    """Admin: /promo on|off — toggle promo codes without restart.
+
+    Saved in DB, so it survives restarts. No argument shows the
+    current state. The Apply Promo Code button hides/shows on new
+    payment messages immediately.
+    """
+    if message.from_user.id not in ADMIN_IDS:
+        return
+    parts = (message.text or "").split()
+    if len(parts) < 2:
+        state = "ON ✅" if await is_promo_enabled() else "OFF ❌"
+        await message.reply_text(
+            f"<b>🎟️ Promo codes are currently {state}</b>\n\n"
+            "<b>Usage: <code>/promo on</code> or <code>/promo off</code></b>"
+        )
+        return
+    arg = parts[1].strip().lower()
+    if arg not in ("on", "off"):
+        await message.reply_text(
+            "<b>Usage: <code>/promo on</code> or <code>/promo off</code></b>"
+        )
+        return
+    enabled = await set_promo_enabled(arg == "on")
+    await message.reply_text(
+        "<b>🎟️ Promo codes ON ✅</b>\n"
+        "<b>Apply Promo Code button will show on payment messages.</b>"
+        if enabled else
+        "<b>🎟️ Promo codes OFF ❌</b>\n"
+        "<b>Apply Promo Code button is hidden. No restart needed.</b>"
+    )

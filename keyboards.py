@@ -1,5 +1,6 @@
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from info import BOTS, OWNER_USERNAME, UPDATES_CHANNEL, SUPPORT_GROUP, PROMO_ENABLED
+from info import BOTS, OWNER_USERNAME, UPDATES_CHANNEL, SUPPORT_GROUP
+from database.db import promo_enabled_cached
 
 # Extra days granted by the "APPROVE +5 DAYS" button (loyal-user bonus).
 BONUS_DAYS = 5
@@ -55,7 +56,7 @@ def pay_kb(pay_url: str, pid: str = "", show_promo: bool = True) -> InlineKeyboa
     applied the button is hidden (one code per payment).
     """
     rows = [[InlineKeyboardButton("💳 Pay Now", url=pay_url)]]
-    if pid and show_promo and PROMO_ENABLED:
+    if pid and show_promo and promo_enabled_cached():
         rows.append([InlineKeyboardButton(
             "🎟️ Apply Promo Code", callback_data=f"promo:{pid}"
         )])

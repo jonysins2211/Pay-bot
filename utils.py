@@ -327,8 +327,9 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
     """Start a payment for a user (shared by plan select and /createlink).
 
     Creates the pending payment (custom amount if given, else the plan
-    price), sends the user the payment message (QR code photo with the
-    copyable UPI ID in the caption + Pay Now / Resend Link buttons)
+    price), sends the user the payment message (landscape Pay-with-QR
+    image with the copyable UPI ID in the caption + Pay Now / Resend
+    Link buttons)
     and the screenshot prompt, and starts the
     5-minute expiry timer. Returns (pid, link). Raises if the messages
     cannot be delivered (e.g. the user never started the bot) — the
@@ -370,18 +371,21 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
     note = f"Premium {bot['username']} {label}"
     try:
         try:
-            qr_photo = make_qr(amount, note)
-        except Exception:
-            qr_photo = None
-        if qr_photo is not None:
             pay_msg = await client.send_photo(
-                user_id, photo=qr_photo, caption=caption,
+                user_id, photo=PAYMENT_IMAGE, caption=caption,
                 reply_markup=pay_kb(link, pid),
             )
-        else:
-            # QR generation failed — text only (UPI ID is in the caption).
-            pay_msg = await client.send_message(
-                user_id, caption, reply_markup=pay_kb(link, pid))
+        except Exception:
+            # Image URL unreachable — fall back to a generated QR photo,
+            # then text only (UPI ID is in the caption either way).
+            try:
+                pay_msg = await client.send_photo(
+                    user_id, photo=make_qr(amount, note), caption=caption,
+                    reply_markup=pay_kb(link, pid),
+                )
+            except Exception:
+                pay_msg = await client.send_message(
+                    user_id, caption, reply_markup=pay_kb(link, pid))
         proof_msg = await client.send_message(
             user_id,
             "<b>📸 SEND A SCREENSHOT OF THE PAYMENT FOR VERIFICATION.</b>\n\n"
@@ -483,30 +487,21 @@ async def apply_promo_code(client, user_id: int, code_str: str):
     chat_id = state.get("chat_id", user_id)
     qr_message_id = state.get("qr_message_id")
     if qr_message_id:
-        # Replace the QR photo too — the old QR encodes the full price.
-        note = f"Premium {bot.get('username', '')} {plan.get('label', '')}"
+        # The payment image is static (no amount encoded), so only the
+        # caption changes to the discounted amount.
         try:
-            from pyrogram.types import InputMediaPhoto
-            await client.edit_message_media(
-                chat_id, qr_message_id,
-                media=InputMediaPhoto(
-                    media=make_qr(new_amount, note), caption=caption),
+            await client.edit_message_caption(
+                chat_id, qr_message_id, caption=caption,
                 reply_markup=pay_kb(link, pid, show_promo=False),
             )
         except Exception:
             try:
-                await client.edit_message_caption(
-                    chat_id, qr_message_id, caption=caption,
+                await client.edit_message_text(
+                    chat_id, qr_message_id, caption,
                     reply_markup=pay_kb(link, pid, show_promo=False),
                 )
-            except Exception:
-                try:
-                    await client.edit_message_text(
-                        chat_id, qr_message_id, caption,
-                        reply_markup=pay_kb(link, pid, show_promo=False),
-                    )
-                except Exception as e:
-                    logger.warning(f"Promo edit {pid}: {e}")
+            except Exception as e:
+                logger.warning(f"Promo edit {pid}: {e}")
 
     user_state[user_id].pop("awaiting_promo", None)
     saved = original - new_amount

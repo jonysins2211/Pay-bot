@@ -23,6 +23,7 @@ UPI_NAME = environ.get("UPI_NAME", "Sree")
 
 # ── Optional ──────────────────────────────────────────────────
 BANNER_IMAGE      = environ.get("BANNER_IMAGE", "https://i.ibb.co/Nn79HCNL/photo-2026-04-08-15-43-37-7626414616796463132.jpg")
+PAYMENT_IMAGE     = environ.get("PAYMENT_IMAGE", "https://i.ibb.co/1Jwjr3fR/image.jpg")
 MONGO_URL         = environ.get("MONGO_URL", "mongodb+srv://johnwick:NO5VzwVgSrJ9KBtC@cluster0.5iie9.mongodb.net/?retryWrites=true&w=majority&appName=Cluster")
 PORT              = int(environ.get("PORT", "8080"))
 QR_EXPIRY_SECONDS = 300   # 5 minutes

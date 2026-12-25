@@ -1,5 +1,5 @@
 from pyrogram.types import InlineKeyboardMarkup, InlineKeyboardButton
-from info import BOTS, OWNER_USERNAME, UPDATES_CHANNEL, SUPPORT_GROUP
+from info import BOTS, OWNER_USERNAME, UPDATES_CHANNEL, SUPPORT_GROUP, PROMO_ENABLED
 
 # Extra days granted by the "APPROVE +5 DAYS" button (loyal-user bonus).
 BONUS_DAYS = 5
@@ -59,7 +59,7 @@ def pay_kb(pay_url: str, pid: str = "", show_promo: bool = True) -> InlineKeyboa
         rows.append([InlineKeyboardButton(
             "🔄 Resend Link", callback_data=f"resend:{pid}"
         )])
-    if pid and show_promo:
+    if pid and show_promo and PROMO_ENABLED:
         rows.append([InlineKeyboardButton(
             "🎟️ Apply Promo Code", callback_data=f"promo:{pid}"
         )])

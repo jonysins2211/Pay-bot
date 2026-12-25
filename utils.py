@@ -439,6 +439,9 @@ async def apply_promo_code(client, user_id: int, code_str: str):
     amount live, so the same link now shows the discounted price + QR.
     """
     from keyboards import pay_kb
+    if not PROMO_ENABLED:
+        user_state.get(user_id, {}).pop("awaiting_promo", None)
+        return False, "<b>🎟️ Promo codes are currently disabled.</b>"
     code = (code_str or "").strip().upper()
     if not code:
         return False, "<b>❌ Send a promo code.</b>"

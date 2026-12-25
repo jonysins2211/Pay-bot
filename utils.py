@@ -267,7 +267,7 @@ async def qr_expiry_timer(client, user_id: int, pid: str,
                 f"📅 Plan: {esc(plan.get('label', '?'))} — ₹{esc(plan.get('price', '?'))}\n"
                 f"⏳ Your payment link expires in 2 minutes!</b></blockquote>\n\n"
                 f"<b>📸 Paid already? Send the screenshot now.</b>\n"
-                f"<b>🔄 Need a fresh link? Tap Resend Link on the payment message.</b>",
+                f"<b>🔄 Need a fresh link? Wait for the expiry message to get a fresh link.</b>",
             )
         except Exception as e:
             logger.warning(f"Payment reminder {user_id}: {e}")
@@ -306,7 +306,7 @@ async def qr_expiry_timer(client, user_id: int, pid: str,
             "<b>⏳ PAYMENT TIME EXPIRED!</b>\n\n"
             "<blockquote><b>YOUR 5-MINUTE PAYMENT WINDOW HAS BEEN\n"
             "CLOSED. IF YOU WANT TO TRY AGAIN, CLICK\n"
-            "RESTART BELOW.</b></blockquote>",
+            "RESEND LINK BELOW.</b></blockquote>",
             reply_markup=expired_kb(bot_key, plan_key),
         )
     except Exception as e:
@@ -328,8 +328,7 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
 
     Creates the pending payment (custom amount if given, else the plan
     price), sends the user the payment message (landscape Pay-with-QR
-    image with the copyable UPI ID in the caption + Pay Now / Resend
-    Link buttons)
+    image with the copyable UPI ID in the caption + Pay Now button)
     and the screenshot prompt, and starts the
     5-minute expiry timer. Returns (pid, link). Raises if the messages
     cannot be delivered (e.g. the user never started the bot) — the

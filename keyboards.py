@@ -49,16 +49,12 @@ def pay_kb(pay_url: str, pid: str = "", show_promo: bool = True) -> InlineKeyboa
     button is a plain https link again, which opens the page in the
     user's browser (Chrome), where the upi:// link opens the UPI app.
 
-    A second button, Resend Link, gives the user a fresh 5-minute
-    payment link (new pid) without starting over. A third button,
-    Apply Promo Code, lets the user enter a discount code — once a
-    code is applied the button is hidden (one code per payment).
+    No Resend Link button here — a fresh link is offered only on the
+    expiry message after the 5-minute window closes. The Apply Promo
+    Code button lets the user enter a discount code — once a code is
+    applied the button is hidden (one code per payment).
     """
     rows = [[InlineKeyboardButton("💳 Pay Now", url=pay_url)]]
-    if pid:
-        rows.append([InlineKeyboardButton(
-            "🔄 Resend Link", callback_data=f"resend:{pid}"
-        )])
     if pid and show_promo and PROMO_ENABLED:
         rows.append([InlineKeyboardButton(
             "🎟️ Apply Promo Code", callback_data=f"promo:{pid}"
@@ -75,13 +71,13 @@ def home_kb() -> InlineKeyboardMarkup:
 def expired_kb(bot_key: str, plan_key: str) -> InlineKeyboardMarkup:
     """Shown when the 5-minute payment window closes.
 
-    GET NEW LINK starts a fresh payment for the same plan in one tap
-    (no plan list in between) — the old RESTART button only opened
-    the plan list.
+    Resend Link starts a fresh payment for the same plan in one tap
+    (no plan list in between). This is the only place the resend
+    button is shown — not on the payment message itself.
     """
     return InlineKeyboardMarkup([[
         InlineKeyboardButton("🏠 MAIN MENU", callback_data="home"),
-        InlineKeyboardButton("🔄 GET NEW LINK",
+        InlineKeyboardButton("🔄 Resend Link",
                              callback_data=f"plan:{bot_key}:{plan_key}"),
     ]])
 

@@ -1,4 +1,3 @@
-import base64
 import html
 import os
 import asyncio
@@ -138,37 +137,16 @@ def payment_caption(amount: int, label: str, link: str,
         f"<b>🧾 PAYMENT DETAILS:</b>\n\n"
         f"<blockquote><b>{amount_line}\n"
         f"• PAYMENT LINK VALID FOR 5 MINUTES</b></blockquote>\n\n"
-        f"<b>💳 TAP “PAY NOW” BELOW TO OPEN THE PAYMENT PAGE</b>\n"
-        f"<b>🔗 Payment Link:</b> <a href=\"{link}\">{link}</a>\n\n"
+        f"<b>📷 SCAN THE QR CODE ABOVE, OR COPY THE UPI ID:</b>\n"
+        f"<code>{esc(UPI_ID)}</code> <b>(tap to copy)</b>\n"
+        f"<b>💰 Pay exact ₹{amount} for {esc(label)} premium.</b>\n\n"
+        f"<b>💳 OR TAP “PAY NOW” BELOW TO OPEN THE PAYMENT PAGE</b>\n"
+        f"<b>🔗 Payment Link:</b> <a href=\"{link}\">{link}</a>\n"
+        f"<b>⚠️ If the payment link is declined, pay by QR scan or "
+        f"the copied UPI ID above.</b>\n\n"
         f"<b>⚠️ AFTER PAYMENT:</b>\n"
         f"<b>📸 SEND THE PAYMENT SCREENSHOT HERE</b>"
     )
-
-
-# Payment banner shown instead of the QR code. Stored as base64 text
-# (assets/pay_banner.b64) because the repo push carries text files only.
-# The QR still lives on the payment-link page (/pay/<pid>).
-PAY_BANNER_B64 = os.path.join(
-    os.path.dirname(os.path.abspath(__file__)),
-    "assets", "pay_banner.b64"
-)
-_BANNER_CACHE = None
-
-
-def pay_banner_photo():
-    """Banner image as a photo the bot can send (None if the asset is missing)."""
-    global _BANNER_CACHE
-    if _BANNER_CACHE is None:
-        try:
-            with open(PAY_BANNER_B64) as f:
-                _BANNER_CACHE = base64.b64decode(f.read())
-        except Exception:
-            _BANNER_CACHE = False
-    if not _BANNER_CACHE:
-        return None
-    buf = BytesIO(_BANNER_CACHE)
-    buf.name = "pay_banner.jpg"
-    return buf
 
 
 def make_pending_id(user_id: int, bot_key: str, plan_key: str) -> str:
@@ -349,8 +327,9 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
     """Start a payment for a user (shared by plan select and /createlink).
 
     Creates the pending payment (custom amount if given, else the plan
-    price), sends the user the payment message (banner + Pay Now /
-    Resend Link buttons) and the screenshot prompt, and starts the
+    price), sends the user the payment message (QR code photo with the
+    copyable UPI ID in the caption + Pay Now / Resend Link buttons)
+    and the screenshot prompt, and starts the
     5-minute expiry timer. Returns (pid, link). Raises if the messages
     cannot be delivered (e.g. the user never started the bot) — the
     pending payment is cleaned up first in that case.
@@ -388,15 +367,19 @@ async def start_payment(client, user_id: int, bot_key: str, plan_key: str,
 
     link = payment_link(pid)
     caption = payment_caption(amount, label, link)
+    note = f"Premium {bot['username']} {label}"
     try:
-        banner = pay_banner_photo()
-        if banner is not None:
+        try:
+            qr_photo = make_qr(amount, note)
+        except Exception:
+            qr_photo = None
+        if qr_photo is not None:
             pay_msg = await client.send_photo(
-                user_id, photo=banner, caption=caption,
+                user_id, photo=qr_photo, caption=caption,
                 reply_markup=pay_kb(link, pid),
             )
         else:
-            # Banner missing — text only.
+            # QR generation failed — text only (UPI ID is in the caption).
             pay_msg = await client.send_message(
                 user_id, caption, reply_markup=pay_kb(link, pid))
         proof_msg = await client.send_message(
@@ -500,19 +483,30 @@ async def apply_promo_code(client, user_id: int, code_str: str):
     chat_id = state.get("chat_id", user_id)
     qr_message_id = state.get("qr_message_id")
     if qr_message_id:
+        # Replace the QR photo too — the old QR encodes the full price.
+        note = f"Premium {bot.get('username', '')} {plan.get('label', '')}"
         try:
-            await client.edit_message_caption(
-                chat_id, qr_message_id, caption=caption,
+            from pyrogram.types import InputMediaPhoto
+            await client.edit_message_media(
+                chat_id, qr_message_id,
+                media=InputMediaPhoto(
+                    media=make_qr(new_amount, note), caption=caption),
                 reply_markup=pay_kb(link, pid, show_promo=False),
             )
         except Exception:
             try:
-                await client.edit_message_text(
-                    chat_id, qr_message_id, caption,
+                await client.edit_message_caption(
+                    chat_id, qr_message_id, caption=caption,
                     reply_markup=pay_kb(link, pid, show_promo=False),
                 )
-            except Exception as e:
-                logger.warning(f"Promo edit {pid}: {e}")
+            except Exception:
+                try:
+                    await client.edit_message_text(
+                        chat_id, qr_message_id, caption,
+                        reply_markup=pay_kb(link, pid, show_promo=False),
+                    )
+                except Exception as e:
+                    logger.warning(f"Promo edit {pid}: {e}")
 
     user_state[user_id].pop("awaiting_promo", None)
     saved = original - new_amount

@@ -47,6 +47,11 @@ h1{{font-size:20px;margin:0 0 6px}}
 text-decoration:none;padding:15px 10px;border-radius:12px;margin:6px 0 14px}}
 .hint{{font-size:13px;color:#94a3b8;line-height:1.5}}
 img{{width:200px;height:200px;background:#fff;border-radius:12px;padding:8px;margin-top:8px}}
+.upi{{display:flex;gap:8px;margin:10px 0 4px}}
+.upi input{{flex:1;min-width:0;background:#0f172a;color:#f1f5f9;border:1px solid #334155;
+border-radius:10px;padding:12px;font-size:15px;text-align:center}}
+.upi button{{background:#38bdf8;color:#082f49;font-weight:700;border:0;
+border-radius:10px;padding:12px 16px;font-size:15px;cursor:pointer}}
 </style></head><body><div class="card">
 <h1>💳 ML Payment Bot</h1>
 <p><b>{bot_name}</b> is requesting a payment of</p>
@@ -56,8 +61,27 @@ img{{width:200px;height:200px;background:#fff;border-radius:12px;padding:8px;mar
 <p class="plan">📅 Plan: {label}</p>
 <a class="pay" href="{upi}">💳 Pay ₹{amount} via UPI</a>
 <p class="hint">Tap Pay — your UPI app opens with the amount already filled.
-After paying, send the payment screenshot to the bot.</p>
-</div></body></html>"""
+If the payment is declined, copy the UPI ID below and pay exact ₹{amount}
+for {label} premium from any UPI app.</p>
+<div class="upi">
+<input id="upi-id" value="{upi_id}" readonly onclick="this.select()">
+<button type="button" onclick="copyUpi(this)">📋 Copy</button>
+</div>
+<p class="hint">After paying, send the payment screenshot to the bot.</p>
+</div>
+<script>
+function copyUpi(btn){{
+  var input=document.getElementById('upi-id');
+  input.select(); input.setSelectionRange(0,99999);
+  function done(){{btn.textContent='✅ Copied';}}
+  if(navigator.clipboard&&navigator.clipboard.writeText){{
+    navigator.clipboard.writeText(input.value).then(done,function(){{
+      document.execCommand('copy'); done();
+    }});
+  }}else{{document.execCommand('copy'); done();}}
+}}
+</script>
+</body></html>"""
 
 EXPIRED_PAGE = """<!doctype html>
 <html><head><meta charset="utf-8">
@@ -88,6 +112,7 @@ async def pay_page(request):
         bot_name=html_lib.escape(str(bot.get("name", "Premium"))),
         label=html_lib.escape(str(plan.get("label", ""))),
         upi=html_lib.escape(upi, quote=True),
+        upi_id=html_lib.escape(str(UPI_ID), quote=True),
         qr_b64=qr_b64,
     )
     return web.Response(text=page, content_type="text/html")
